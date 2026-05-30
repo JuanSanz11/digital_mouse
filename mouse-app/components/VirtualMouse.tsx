@@ -139,7 +139,7 @@ export function VirtualMouse({
     // Movement threshold to simulate detents/ticks
     if (Math.abs(deltaY) > 8) {
       const scrollDirection = deltaY > 0 ? -1 : 1;
-      sendCommand({ type: 'scroll', dy: scrollDirection * 3 });
+      sendCommand({ type: 'scroll', dy: scrollDirection * 22 });
       
       // Visual feedback rotation Snappy snap spring
       scrollValueRef.current += (scrollDirection * 10);
