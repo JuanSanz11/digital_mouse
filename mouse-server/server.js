@@ -16,7 +16,8 @@ robot.setMouseDelay(0);
 
 const app = express();
 const httpServer = createServer(app);
-const wss = new WebSocketServer({ server: httpServer });
+const wsPort = 8765;
+const wss = new WebSocketServer({ port: wsPort });
 
 // Track active connections
 const activeConnections = new Set();
@@ -69,7 +70,7 @@ wss.on('connection', (ws, req) => {
         case 'scroll':
           const scrollDy = parseInt(data.dy || 0);
           // Robot.js scroll: positive = up, negative = down
-          robot.scroll(0, -scrollDy);
+          robot.scrollMouse(0, -scrollDy);
           break;
 
         case 'mousedown':
@@ -103,7 +104,6 @@ wss.on('connection', (ws, req) => {
 
 // Start server
 const httpPort = 8080;
-const wsPort = 8765;
 const localIP = getLocalIP();
 
 const webUrl = `http://${localIP}:${httpPort}`;
