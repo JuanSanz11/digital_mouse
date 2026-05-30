@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Digital Mouse",
+    "slug": "digital-mouse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#05060f",
+    "icon": "./assets/icon.svg",
+    "splash": {
+      "image": "./assets/splash-icon.svg",
+      "resizeMode": "contain",
+      "backgroundColor": "#05060f"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Esta aplicación requiere acceso a la cámara trasera para detectar el movimiento físico sobre una superficie en el espacio."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptative-icon.svg",
+        "backgroundColor": "#05060f"
+      },
+      "permissions": [
+        "CAMERA",
+        "VIBRATE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.svg"
+    }
+  }
+}

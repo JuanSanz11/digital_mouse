@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Digital Mouse - Space HUD</title>
+    <!-- Modern Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;900&family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Modern CSS Variables & Styling Framework */
+        :root {
+            --bg-color: #05060f;
+            --panel-bg: rgba(13, 15, 30, 0.7);
+            --panel-border: rgba(0, 242, 254, 0.2);
+            --primary: #00f2fe;
+            --primary-glow: rgba(0, 242, 254, 0.4);
+            --secondary: #ff007f;
+            --secondary-glow: rgba(ff, 0, 127, 0.4);
+            --text-color: #ffffff;
+            --text-muted: #8b92b6;
+            --font-display: 'Orbitron', sans-serif;
+            --font-sans: 'Outfit', sans-serif;
+            --glass-blur: blur(12px);
+            --mouse-radius: 40px;
+        }
+
+        /* Themes Configuration */
+        .theme-cyberpunk {
+            --bg-color: #060713;
+            --panel-bg: rgba(10, 10, 26, 0.75);
+            --panel-border: rgba(0, 242, 254, 0.25);
+            --primary: #00f2fe;
+            --primary-glow: rgba(0, 242, 254, 0.5);
+            --secondary: #ff0055;
+            --secondary-glow: rgba(255, 0, 85, 0.5);
+        }
+
+        .theme-glass {
+            --bg-color: #0d091a;
+            --panel-bg: rgba(255, 255, 255, 0.05);
+            --panel-border: rgba(255, 255, 255, 0.1);
+            --primary: #fbc2eb;
+            --primary-glow: rgba(251, 194, 235, 0.4);
+            --secondary: #a6c1ee;
+            --secondary-glow: rgba(166, 193, 238, 0.4);
+            --glass-blur: blur(25px);
+        }
+
+        .theme-mono {
+            --bg-color: #080808;
+            --panel-bg: rgba(20, 20, 20, 0.85);
+            --panel-border: rgba(255, 255, 255, 0.1);
+            --primary: #ffffff;
+            --primary-glow: rgba(255, 255, 255, 0.2);
+            --secondary: #888888;
+            --secondary-glow: rgba(136, 136, 136, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-sans);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            transition: background-color 0.5s ease;
+        }
+
+        /* Stylized Sci-Fi Grid Background */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 254, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            background-position: center center;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Camera Feed Background for Optical Mode */
+        #camera-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            filter: brightness(0.4) contrast(1.2) hue-rotate(180deg);
+        }
+
+        /* HUD Scanner Overlays */
+        .hud-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 2px solid var(--primary-glow);
+            margin: 15px;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.5;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-radius: 12px;
+            transition: border-color 0.5s ease;
+        }
+
+        .hud-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--primary);
+            transition: border-color 0.5s ease;
+        }
+
+        .hud-tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .hud-tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+        .hud-bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+        .hud-br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+        /* UI Header */
+        header {
+            width: 100%;
+            padding: 25px 25px 10px 25px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .connection-badge {
+            font-family: var(--font-display);
+            font-size: 0.7rem;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            color: #ff3366;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .connection-badge.connected {
+            background: rgba(0, 255, 127, 0.1);
+            border: 1px solid rgba(0, 255, 127, 0.3);
+            color: #00ff7f;
+            box-shadow: 0 0 8px rgba(0, 255, 127, 0.2);
+        }
+
+        .connection-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: currentColor;
+            display: inline-block;
+        }
+
+        /* Central Mouse Control Console */
+        main {
+            width: 90%;
+            height: 62%;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Dynamic Mouse Shape Shell */
+        .mouse-shell {
+            width: 100%;
+            height: 100%;
+            max-width: 320px;
+            max-height: 480px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--mouse-radius);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* Mouse Shapes */
+        .shape-angular {
+            --mouse-radius: 12px;
+            clip-path: polygon(10% 0%, 90% 0%, 100% 10%, 100% 85%, 90% 100%, 10% 100%, 0% 85%, 0% 10%);
+            border: 2px solid var(--panel-border);
+        }
+
+        .shape-trackball .scroll-wheel-container {
+            display: none;
+        }
+        .shape-trackball .trackball-container {
+            display: flex !important;
+        }
+
+        /* Top Mouse Click Buttons */
+        .mouse-buttons-row {
+            height: 45%;
+            display: flex;
+            border-bottom: 1px solid var(--panel-border);
+            position: relative;
+        }
+
+        .mouse-btn {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            overflow: hidden;
+            transition: background 0.15s ease;
+        }
+
+        .mouse-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, var(--btn-glow-color, var(--primary-glow)) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.1s ease;
+            pointer-events: none;
+        }
+
+        .mouse-btn:active {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .mouse-btn:active::before {
+            opacity: 1;
+        }
+
+        .mouse-btn-left {
+            border-right: 1px solid var(--panel-border);
+            --btn-glow-color: rgba(0, 242, 254, 0.25);
+        }
+
+        .mouse-btn-right {
+            --btn-glow-color: rgba(255, 0, 127, 0.25);
+        }
+
+        .btn-label {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            pointer-events: none;
+            margin-top: 10px;
+        }
+
+        /* Central Scroll Wheel */
+        .scroll-wheel-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 76px;
+            height: 110px;
+            border-radius: 38px;
+            background: #020308;
+            border: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.8), 0 0 10px var(--primary-glow);
+            transition: all 0.3s ease;
+        }
+
+        .scroll-wheel {
+            width: 44px;
+            height: 74px;
+            border-radius: 22px;
+            background: linear-gradient(180deg, #101428 0%, #1c2345 50%, #101428 100%);
+            border: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+        }
+
+        /* Scroll Wheel Visual Ribs/Ticks */
+        .wheel-rib {
+            width: 24px;
+            height: 3px;
+            background: var(--primary);
+            opacity: 0.35;
+            border-radius: 2px;
+            box-shadow: 0 0 4px var(--primary-glow);
+            transition: transform 0.1s linear, background-color 0.5s ease;
+        }
+
+        .scroll-wheel-container.scrolling {
+            box-shadow: 0 0 20px var(--secondary-glow);
+            border-color: var(--secondary);
+        }
+
+        .scroll-wheel-container.scrolling .wheel-rib {
+            background-color: var(--secondary);
+            opacity: 0.8;
+        }
+
+        /* Retro Trackball Option */
+        .trackball-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #020308;
+            border: 1px solid var(--panel-border);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.8), 0 0 15px var(--primary-glow);
+        }
+
+        .trackball {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #4facfe 0%, #00f2fe 50%, #000000 100%);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .trackball::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 70% 70%, rgba(255,255,255,0.15) 0%, transparent 60%);
+        }
+
+        /* Bottom Section: Space HUD Touchpad / Clutch Trigger */
+        .touchpad-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: rgba(0,0,0,0.2);
+            padding: 20px;
+        }
+
+        .clutch-button {
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            border: 2px dashed rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(255,255,255,0.01), rgba(255,255,255,0.03));
+            transition: all 0.3s ease;
+        }
+
+        .clutch-button.active {
+            border: 2px solid var(--primary);
+            background: radial-gradient(circle, rgba(0, 242, 254, 0.08) 0%, rgba(0, 242, 254, 0.02) 80%);
+            box-shadow: inset 0 0 15px rgba(0, 242, 254, 0.1);
+        }
+
+        .clutch-icon {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            transition: color 0.3s ease;
+        }
+
+        .clutch-button.active .clutch-icon {
+            color: var(--primary);
+            animation: pulse-glow 1.5s infinite alternate;
+        }
+
+        .clutch-label {
+            font-family: var(--font-display);
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .clutch-button.active .clutch-label {
+            color: #ffffff;
+        }
+
+        @keyframes pulse-glow {
+            from { text-shadow: 0 0 2px var(--primary-glow); }
+            to { text-shadow: 0 0 12px var(--primary); }
+        }
+
+        /* Bottom Controls: Mode / Settings Toggles */
+        footer {
+            width: 90%;
+            padding: 10px 10px 25px 10px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .glass-btn {
+            flex: 1;
+            padding: 12px 10px;
+            border-radius: 12px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-muted);
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            transition: all 0.3s ease;
+        }
+
+        .glass-btn.active {
+            border-color: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        /* Settings Overlay Modal */
+        #settings-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 4, 10, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        #settings-modal.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-title {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .setting-group {
+            width: 100%;
+            max-width: 280px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .setting-label {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Slider Design */
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #14172a;
+            outline: none;
+            transition: background 0.3s;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--primary);
+            border: 2px solid #ffffff;
+        }
+
+        /* Selector Grid for Customization */
+        .selector-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .selector-item {
+            padding: 8px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.02);
+            color: var(--text-muted);
+            font-family: var(--font-sans);
+            font-size: 0.75rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .selector-item.active {
+            border-color: var(--primary);
+            background: rgba(0, 242, 254, 0.05);
+            color: #ffffff;
+        }
+
+        .close-modal-btn {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 280px;
+            padding: 14px;
+            border-radius: 12px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border: none;
+            color: #ffffff;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 5px 15px var(--primary-glow);
+        }
+
+        /* Hidden canvas for processing frame downscaling (Optical flow) */
+        #hidden-canvas {
+            display: none;
+        }
+    </style>
+</head>
+<body class="theme-cyberpunk">
+
+    <!-- Rear Camera View for Optical Flow Mode -->
+    <video id="camera-bg" autoplay playsinline muted></video>
+
+    <!-- Hidden Canvas to process frame difference (Optical Flow) -->
+    <canvas id="hidden-canvas" width="64" height="48"></canvas>
+
+    <!-- Sci-Fi HUD overlays -->
+    <div class="hud-overlay">
+        <div style="display: flex; justify-content: space-between;">
+            <div class="hud-corner hud-tl"></div>
+            <div class="hud-corner hud-tr"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <div class="hud-corner hud-bl"></div>
+            <div class="hud-corner hud-br"></div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="logo">Digital Mouse</div>
+        <div id="status-badge" class="connection-badge">Desconectado</div>
+    </header>
+
+    <!-- Mouse Console -->
+    <main>
+        <div id="mouse-element" class="mouse-shell">
+            <!-- Top Buttons Row -->
+            <div class="mouse-buttons-row">
+                <div id="btn-left" class="mouse-btn mouse-btn-left">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="btn-label">IZQ</span>
+                </div>
+                <div id="btn-right" class="mouse-btn mouse-btn-right">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="btn-label">DER</span>
+                </div>
+            </div>
+
+            <!-- Central Scroll Wheel -->
+            <div id="scroll-container" class="scroll-wheel-container">
+                <div id="scroll-wheel" class="scroll-wheel">
+                    <div class="wheel-rib"></div>
+                    <div class="wheel-rib"></div>
+                    <div class="wheel-rib"></div>
+                    <div class="wheel-rib"></div>
+                </div>
+            </div>
+
+            <!-- Optional Retro Trackball -->
+            <div id="trackball-container" class="trackball-container">
+                <div id="trackball" class="trackball"></div>
+            </div>
+
+            <!-- Bottom Touchpad clutch zone -->
+            <div class="touchpad-area">
+                <div id="clutch-btn" class="clutch-button active">
+                    <div class="clutch-icon">🖐️</div>
+                    <div class="clutch-label">Mantén para mover</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Controls -->
+    <footer>
+        <div class="controls-row">
+            <button id="mode-gyro" class="glass-btn active">
+                🌐 Giroscopio
+            </button>
+            <button id="mode-optical" class="glass-btn">
+                📷 Flujo Óptico
+            </button>
+        </div>
+        <div class="controls-row">
+            <button id="btn-calibrate" class="glass-btn" style="flex: 0.4;">
+                🎯 Calibrar
+            </button>
+            <button id="btn-settings" class="glass-btn" style="flex: 0.6;">
+                ⚙️ Configuración
+            </button>
+        </div>
+    </footer>
+
+    <!-- Settings & Customization Modal Overlay -->
+    <div id="settings-modal">
+        <h2 class="modal-title">Personalización</h2>
+
+        <!-- Sensitivity Settings -->
+        <div class="setting-group">
+            <div class="setting-label">
+                <span>Sensibilidad</span>
+                <span id="val-sensitivity">1.0</span>
+            </div>
+            <input type="range" id="slider-sensitivity" class="slider" min="0.2" max="3" step="0.1" value="1.0">
+        </div>
+
+        <!-- Custom Theme Selection -->
+        <div class="setting-group">
+            <div class="setting-label">Tema Estético</div>
+            <div class="selector-grid">
+                <div class="selector-item active" data-theme="cyberpunk">Cyber</div>
+                <div class="selector-item" data-theme="glass">Glass</div>
+                <div class="selector-item" data-theme="mono">Mono</div>
+            </div>
+        </div>
+
+        <!-- Shape Customization -->
+        <div class="setting-group">
+            <div class="setting-label">Estructura del Mouse</div>
+            <div class="selector-grid">
+                <div class="selector-item active" data-shape="curve">Curva</div>
+                <div class="selector-item" data-shape="angular">Stealth</div>
+                <div class="selector-item" data-shape="trackball">Trackball</div>
+            </div>
+        </div>
+
+        <!-- Control Mode: Hold vs continuous -->
+        <div class="setting-group">
+            <div class="setting-label">Clutch (Embrague)</div>
+            <div class="selector-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="selector-item active" id="clutch-hold">Mantener</div>
+                <div class="selector-item" id="clutch-continuous">Continuo</div>
+            </div>
+        </div>
+
+        <button id="close-settings" class="close-modal-btn">Guardar HUD</button>
+    </div>
+
+    <!-- Web Application Logic -->
+    <script>
+        // WebSocket Client Setup
+        let ws;
+        const localIP = window.location.hostname;
+        const wsUrl = `ws://${localIP}:8765`;
+        const statusBadge = document.getElementById('status-badge');
+
+        function connectSocket() {
+            statusBadge.innerText = "Conectando...";
+            statusBadge.className = "connection-badge";
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                statusBadge.innerText = "Conectado";
+                statusBadge.classList.add('connected');
+                playClickSound('click');
+            };
+
+            ws.onclose = () => {
+                statusBadge.innerText = "Desconectado";
+                statusBadge.className = "connection-badge";
+                // Auto-reconnect after 3 seconds
+                setTimeout(connectSocket, 3000);
+            };
+
+            ws.onerror = () => {
+                ws.close();
+            };
+        }
+
+        // Web Audio Mechanical Sound Synthesizer
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playClickSound(type = 'click') {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.04);
+                gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.04);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.04);
+            } else if (type === 'scroll') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(90, audioCtx.currentTime + 0.012);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.012);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.012);
+            }
+        }
+
+        // Trigger native vibration
+        function triggerVibe(duration) {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(duration);
+            }
+        }
+
+        // Send commands to PC WebSocket server safely
+        function sendCommand(data) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(data));
+            }
+        }
+
+        // --- App Configurations & State ---
+        let currentMode = 'gyro'; // 'gyro' | 'optical'
+        let sensitivity = 1.0;
+        let isClutchPressed = true; // By default, clutch is activated when touching
+        let clutchMode = 'hold'; // 'hold' | 'continuous'
+        let isTrackingActive = false;
+
+        // --- Left & Right Click Event Bindings ---
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+
+        function setupClickArea(element, btnName) {
+            element.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                playClickSound('click');
+                triggerVibe(25);
+                sendCommand({ type: 'mousedown', button: btnName });
+                element.style.background = 'rgba(255,255,255,0.06)';
+            });
+
+            element.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                sendCommand({ type: 'mouseup', button: btnName });
+                sendCommand({ type: 'click', button: btnName });
+                element.style.background = 'transparent';
+            });
+        }
+        setupClickArea(btnLeft, 'left');
+        setupClickArea(btnRight, 'right');
+
+        // --- Interactive Scroll Wheel Gestures ---
+        const scrollContainer = document.getElementById('scroll-container');
+        const scrollWheel = document.getElementById('scroll-wheel');
+        let lastTouchY = null;
+        let rotationAngle = 0;
+
+        scrollContainer.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            lastTouchY = e.touches[0].clientY;
+            scrollContainer.classList.add('scrolling');
+        });
+
+        scrollContainer.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (lastTouchY === null) return;
+            
+            const currentY = e.touches[0].clientY;
+            const deltaY = currentY - lastTouchY;
+            
+            // Treshold for registering a scroll step
+            if (Math.abs(deltaY) > 8) {
+                const scrollStep = deltaY > 0 ? -1 : 1; // Reverse for standard scroll
+                sendCommand({ type: 'scroll', dy: scrollStep * 12 });
+                
+                // Animate rotating lines
+                rotationAngle += (scrollStep * 15);
+                scrollWheel.querySelectorAll('.wheel-rib').forEach((rib, idx) => {
+                    rib.style.transform = `translateY(${Math.sin((rotationAngle + idx*45) * Math.PI / 180) * 8}px)`;
+                });
+                
+                playClickSound('scroll');
+                triggerVibe(8);
+                
+                lastTouchY = currentY;
+            }
+        });
+
+        scrollContainer.addEventListener('touchend', () => {
+            lastTouchY = null;
+            scrollContainer.classList.remove('scrolling');
+        });
+
+        // --- Retro Trackball Swipe Interaction ---
+        const trackball = document.getElementById('trackball');
+        let trackballLastX = null;
+        let trackballLastY = null;
+
+        trackball.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            trackballLastX = e.touches[0].clientX;
+            trackballLastY = e.touches[0].clientY;
+        });
+
+        trackball.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (trackballLastX === null || trackballLastY === null) return;
+            const currentX = e.touches[0].clientX;
+            const currentY = e.touches[0].clientY;
+            
+            const dx = currentX - trackballLastX;
+            const dy = currentY - trackballLastY;
+            
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                // Send continuous movement relative to swipes on the trackball
+                sendCommand({ type: 'move', dx: dx * sensitivity * 1.5, dy: dy * sensitivity * 1.5 });
+                
+                // Visual trackball shifting effect
+                trackball.style.background = `radial-gradient(circle at ${30 + dx*0.5}% ${30 + dy*0.5}%, #4facfe 0%, #00f2fe 50%, #000000 100%)`;
+                
+                playClickSound('scroll');
+                triggerVibe(4);
+                
+                trackballLastX = currentX;
+                trackballLastY = currentY;
+            }
+        });
+
+        trackball.addEventListener('touchend', () => {
+            trackballLastX = null;
+            trackballLastY = null;
+            trackball.style.background = `radial-gradient(circle at 30% 30%, #4facfe 0%, #00f2fe 50%, #000000 100%)`;
+        });
+
+        // --- Clutch (Embrague) Logic ---
+        const clutchBtn = document.getElementById('clutch-btn');
+        
+        function updateClutchState(active) {
+            isClutchPressed = active;
+            if (active) {
+                clutchBtn.classList.add('active');
+                clutchBtn.querySelector('.clutch-icon').innerText = "🖐️";
+                clutchBtn.querySelector('.clutch-label').innerText = "Mover Activado";
+            } else {
+                clutchBtn.classList.remove('active');
+                clutchBtn.querySelector('.clutch-icon').innerText = "✊";
+                clutchBtn.querySelector('.clutch-label').innerText = "Mover Pausado";
+            }
+        }
+
+        clutchBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (clutchMode === 'hold') {
+                updateClutchState(true);
+            } else {
+                updateClutchState(!isClutchPressed);
+            }
+            triggerVibe(15);
+        });
+
+        clutchBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (clutchMode === 'hold') {
+                updateClutchState(false);
+            }
+        });
+
+        // Initialize Clutch based on default Mode
+        updateClutchState(clutchMode === 'continuous');
+
+        // --- Gyroscopic Air Mouse Mode Engine ---
+        let lastBeta = null;
+        let lastGamma = null;
+
+        function handleOrientation(e) {
+            if (currentMode !== 'gyro') return;
+            if (!isClutchPressed) {
+                lastBeta = null;
+                lastGamma = null;
+                return;
+            }
+
+            const gamma = e.gamma; // Range: -90 to 90 (left-right tilt)
+            const beta = e.beta;   // Range: -180 to 180 (forward-backward tilt)
+
+            if (lastBeta !== null && lastGamma !== null) {
+                let dx = gamma - lastGamma;
+                let dy = beta - lastBeta;
+
+                // Eliminate wrapping glitches (e.g. crossing 180/-180)
+                if (Math.abs(dx) > 40 || Math.abs(dy) > 40) {
+                    lastBeta = beta;
+                    lastGamma = gamma;
+                    return;
+                }
+
+                // Small threshold dead-zone to filter out hand micro-tremors
+                const DEADZONE = 0.08;
+                if (Math.abs(dx) < DEADZONE) dx = 0;
+                if (Math.abs(dy) < DEADZONE) dy = 0;
+
+                if (dx !== 0 || dy !== 0) {
+                    // Send tilt angles translated to pixel coordinates (multiplied by responsiveness factor)
+                    sendCommand({
+                        type: 'move',
+                        dx: dx * sensitivity * 8.5,
+                        dy: dy * sensitivity * 8.5
+                    });
+                }
+            }
+
+            lastBeta = beta;
+            lastGamma = gamma;
+        }
+
+        // Calibrate angles
+        document.getElementById('btn-calibrate').addEventListener('click', () => {
+            lastBeta = null;
+            lastGamma = null;
+            triggerVibe(50);
+            playClickSound('click');
+        });
+
+        // Ask or start Orientation capture
+        function startGyro() {
+            if (typeof DeviceOrientationEvent !== 'undefined' && 
+                typeof DeviceOrientationEvent.requestPermission === 'function') {
+                // iOS 13+ devices require explicit sensor permission prompts
+                DeviceOrientationEvent.requestPermission()
+                    .then(permissionState => {
+                        if (permissionState === 'granted') {
+                            window.addEventListener('deviceorientation', handleOrientation);
+                        } else {
+                            alert("Permiso para giroscopio denegado.");
+                        }
+                    })
+                    .catch(console.error);
+            } else {
+                // Android & standard mobile browsers
+                window.addEventListener('deviceorientation', handleOrientation);
+            }
+        }
+
+        // --- Optical Mouse Mode Engine (Camera flow) ---
+        const video = document.getElementById('camera-bg');
+        const hiddenCanvas = document.getElementById('hidden-canvas');
+        const ctx = hiddenCanvas.getContext('2d', { willReadFrequently: true });
+        let opticalInterval = null;
+        let prevFrameData = null;
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: "environment",
+                        width: { ideal: 320 },
+                        height: { ideal: 240 },
+                        frameRate: { ideal: 60 }
+                    },
+                    audio: false
+                });
+                video.srcObject = stream;
+                video.style.opacity = "0.2";
+                
+                // Downscaled Block-matching optical flow calculation running at 60fps
+                prevFrameData = null;
+                opticalInterval = setInterval(processCameraFrame, 16);
+            } catch (err) {
+                alert("No se pudo iniciar la cámara: " + err.message);
+                switchToMode('gyro');
+            }
+        }
+
+        function stopCamera() {
+            if (opticalInterval) {
+                clearInterval(opticalInterval);
+                opticalInterval = null;
+            }
+            if (video.srcObject) {
+                const tracks = video.srcObject.getTracks();
+                tracks.forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            video.style.opacity = "0";
+        }
+
+        // Highly-optimized Block Matching algorithm for downscaled frame pixels
+        const W = 64;
+        const H = 48;
+        function processCameraFrame() {
+            if (currentMode !== 'optical' || !isClutchPressed) {
+                prevFrameData = null;
+                return;
+            }
+            
+            // Draw current camera frame downsampled on the hidden canvas
+            ctx.drawImage(video, 0, 0, W, H);
+            
+            // Pull pixel structure
+            const frame = ctx.getImageData(0, 0, W, H);
+            const data = frame.data;
+            
+            if (prevFrameData) {
+                let bestDx = 0;
+                let bestDy = 0;
+                let minSAD = Infinity;
+                
+                // Search constraints (-4 to +4 offsets represent motion range)
+                const SEARCH = 4;
+                const BLOCK = 16;
+                const startX = Math.floor(W/2 - BLOCK/2);
+                const startY = Math.floor(H/2 - BLOCK/2);
+                
+                // SAD (Sum of Absolute Differences) Block Matching block search
+                for (let dy = -SEARCH; dy <= SEARCH; dy++) {
+                    for (let dx = -SEARCH; dx <= SEARCH; dx++) {
+                        let sad = 0;
+                        
+                        for (let y = 0; y < BLOCK; y++) {
+                            for (let x = 0; x < BLOCK; x++) {
+                                const curX = startX + x;
+                                const curY = startY + y;
+                                const prvX = curX + dx;
+                                const prvY = curY + dy;
+                                
+                                if (prvX >= 0 && prvX < W && prvY >= 0 && prvY < H) {
+                                    const curIdx = (curY * W + curX) * 4;
+                                    const prvIdx = (prvY * W + prvX) * 4;
+                                    
+                                    // Contrast Grayscale difference extraction
+                                    const curGray = (data[curIdx] + data[curIdx+1] + data[curIdx+2]) / 3;
+                                    const prvGray = (prevFrameData[prvIdx] + prevFrameData[prvIdx+1] + prevFrameData[prvIdx+2]) / 3;
+                                    
+                                    sad += Math.abs(curGray - prvGray);
+                                } else {
+                                    sad += 255; // Out of boundary penalty
+                                }
+                            }
+                        }
+                        
+                        if (sad < minSAD) {
+                            minSAD = sad;
+                            bestDx = dx;
+                            bestDy = dy;
+                        }
+                    }
+                }
+                
+                // Send tracking shift if motion surpasses the noise threshold
+                if (Math.abs(bestDx) > 0.1 || Math.abs(bestDy) > 0.1) {
+                    // Send negative vectors because sliding the camera in one direction 
+                    // makes pixels slide in the opposite direction
+                    sendCommand({
+                        type: 'move',
+                        dx: -bestDx * sensitivity * 14.0,
+                        dy: -bestDy * sensitivity * 14.0
+                    });
+                }
+            }
+            
+            prevFrameData = data;
+        }
+
+        // --- Toggle Tracking Modes ---
+        const btnGyro = document.getElementById('mode-gyro');
+        const btnOptical = document.getElementById('mode-optical');
+
+        function switchToMode(mode) {
+            currentMode = mode;
+            if (mode === 'gyro') {
+                btnGyro.classList.add('active');
+                btnOptical.classList.remove('active');
+                stopCamera();
+                startGyro();
+            } else if (mode === 'optical') {
+                btnOptical.classList.add('active');
+                btnGyro.classList.remove('active');
+                startCamera();
+            }
+            triggerVibe(40);
+        }
+
+        btnGyro.addEventListener('click', () => switchToMode('gyro'));
+        btnOptical.addEventListener('click', () => switchToMode('optical'));
+
+        // --- Customization Settings & Theme Selectors ---
+        const settingsModal = document.getElementById('settings-modal');
+        const btnSettings = document.getElementById('btn-settings');
+        const closeSettings = document.getElementById('close-settings');
+        const sliderSens = document.getElementById('slider-sensitivity');
+        const valSens = document.getElementById('val-sensitivity');
+
+        btnSettings.addEventListener('click', () => {
+            settingsModal.classList.add('open');
+            playClickSound('click');
+        });
+
+        closeSettings.addEventListener('click', () => {
+            settingsModal.classList.remove('open');
+            playClickSound('click');
+            // Re-apply sensors if gyro started
+            if (currentMode === 'gyro') startGyro();
+        });
+
+        sliderSens.addEventListener('input', (e) => {
+            sensitivity = parseFloat(e.target.value);
+            valSens.innerText = sensitivity.toFixed(1);
+        });
+
+        // Theme Item Switching Action
+        document.querySelectorAll('[data-theme]').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('[data-theme]').forEach(el => el.classList.remove('active'));
+                item.classList.add('active');
+                const theme = item.getAttribute('data-theme');
+                document.body.className = `theme-${theme}`;
+                playClickSound('scroll');
+                triggerVibe(10);
+            });
+        });
+
+        // Mouse Structural Shape Changing Action
+        const mouseElement = document.getElementById('mouse-element');
+        document.querySelectorAll('[data-shape]').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('[data-shape]').forEach(el => el.classList.remove('active'));
+                item.classList.add('active');
+                const shape = item.getAttribute('data-shape');
+                
+                // Clear shapes
+                mouseElement.classList.remove('shape-angular', 'shape-trackball');
+                
+                if (shape === 'angular') {
+                    mouseElement.classList.add('shape-angular');
+                } else if (shape === 'trackball') {
+                    mouseElement.classList.add('shape-trackball');
+                }
+                playClickSound('scroll');
+                triggerVibe(15);
+            });
+        });
+
+        // Clutch Selection Configurations
+        const clutchHold = document.getElementById('clutch-hold');
+        const clutchContinuous = document.getElementById('clutch-continuous');
+
+        clutchHold.addEventListener('click', () => {
+            clutchHold.classList.add('active');
+            clutchContinuous.classList.remove('active');
+            clutchMode = 'hold';
+            updateClutchState(false);
+            playClickSound('click');
+        });
+
+        clutchContinuous.addEventListener('click', () => {
+            clutchContinuous.classList.add('active');
+            clutchHold.classList.remove('active');
+            clutchMode = 'continuous';
+            updateClutchState(true);
+            playClickSound('click');
+        });
+
+        // --- Initiate connections & systems ---
+        connectSocket();
+        startGyro(); // Attempt starting gyroscope natively
+    </script>
+</body>
+</html>
