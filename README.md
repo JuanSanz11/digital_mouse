@@ -2,6 +2,8 @@
 
 **Digital Mouse** es un proyecto interactivo de vanguardia que transforma tu teléfono celular en un mouse digital y trackpad de ultra-baja latencia para tu computadora. 
 
+<img width="563" height="1218" alt="IMG_8969" src="https://github.com/user-attachments/assets/03dbc0b3-1192-410e-b262-7391f5603613" />
+
 El proyecto consta de dos partes coordinadas a través de redes locales (Wi-Fi WebSockets):
 
 1. **PC Server (Node.js o Python)**: Un servidor de control ligero y multiplataforma (macOS, Windows, Linux) que mueve el cursor y simula clics reales. Puedes usar **Node.js (recomendado)** para máxima simplicidad, o **Python** como alternativa. Incluye un **servidor HTTP con Web Companion** para usar tu teléfono de inmediato en su navegador web móvil simplemente escaneando un código QR.
@@ -212,5 +214,23 @@ Si utilizas iOS 16 o superior en tu iPhone 11 Pro, Apple requiere activar explí
 5. El iPhone se reiniciará automáticamente. Al encenderse, desbloquea la pantalla, pulsa en **Activar** en el mensaje emergente y escribe el código de tu iPhone para confirmar.
 
 ---
+<img width="563" height="1218" alt="IMG_8966" src="https://github.com/user-attachments/assets/8f8609d9-3722-4fcc-b03e-c7df41fc18af" />
+
+<img width="563" height="1218" alt="IMG_8967" src="https://github.com/user-attachments/assets/45bbc1e1-bb29-4b26-8796-fc46f3d72cfb" />
+
+<img width="563" height="1218" alt="IMG_8970" src="https://github.com/user-attachments/assets/330893ee-33a7-4ade-8921-eb261ea77108" />
+
+<img width="563" height="1218" alt="IMG_8968" src="https://github.com/user-attachments/assets/e254a4bb-8516-4d6f-a442-2f1438379223" />
+
+<img width="563" height="1218" alt="IMG_8971" src="https://github.com/user-attachments/assets/225279d5-fd87-48e3-9c34-360d8a651234" />
+
+<img width="563" height="1218" alt="IMG_8972" src="https://github.com/user-attachments/assets/12851eda-9519-4c8b-b028-dd84c5d8d757" />
+
+<img width="563" height="1218" alt="IMG_8974" src="https://github.com/user-attachments/assets/c9a2bada-d008-4c58-b624-d8bd20423d29" />
+
+<img width="563" height="1218" alt="IMG_8973" src="https://github.com/user-attachments/assets/f1617a19-ef35-4969-95c3-2150171d39f9" />
+
+
+
 
 **Creado por / By:** Juan Sanz
