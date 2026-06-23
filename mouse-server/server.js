@@ -83,6 +83,49 @@ wss.on('connection', (ws, req) => {
           robot.mouseToggle('up', upBtn);
           break;
 
+        case 'key': {
+          const key = data.key;
+          if (!key) break;
+
+          // Map special keys to robotjs equivalents
+          const specialKeys = {
+            'BACKSPACE': 'backspace',
+            'ENTER': 'enter',
+            'RETURN': 'enter',
+            'SPACE': 'space',
+            ' ': 'space',
+            'TAB': 'tab',
+            'ESCAPE': 'escape',
+            'ESC': 'escape',
+            'DELETE': 'delete',
+            'DEL': 'backspace',
+            'ARROWUP': 'up',
+            'ARROWDOWN': 'down',
+            'ARROWLEFT': 'left',
+            'ARROWRIGHT': 'right',
+            'HOME': 'home',
+            'END': 'end',
+            'PAGEUP': 'pageup',
+            'PAGEDOWN': 'pagedown',
+          };
+
+          const upperKey = key.toUpperCase();
+          if (specialKeys[upperKey]) {
+            robot.keyTap(specialKeys[upperKey]);
+          } else if (key.length === 1) {
+            // Single regular character - type it directly
+            robot.typeString(key);
+          } else {
+            // Multi-char string (emoji or composed character)
+            try {
+              robot.typeString(key);
+            } catch (e) {
+              // Silently ignore unsupported characters
+            }
+          }
+          break;
+        }
+
         default:
           // Unknown command type
           break;

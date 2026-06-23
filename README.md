@@ -3,21 +3,30 @@
 **Digital Mouse** es un proyecto interactivo de vanguardia que transforma tu teléfono celular en un mouse digital y trackpad de ultra-baja latencia para tu computadora. 
 
 El proyecto consta de dos partes coordinadas a través de redes locales (Wi-Fi WebSockets):
+
 1. **PC Server (Node.js o Python)**: Un servidor de control ligero y multiplataforma (macOS, Windows, Linux) que mueve el cursor y simula clics reales. Puedes usar **Node.js (recomendado)** para máxima simplicidad, o **Python** como alternativa. Incluye un **servidor HTTP con Web Companion** para usar tu teléfono de inmediato en su navegador web móvil simplemente escaneando un código QR.
+
 2. **Mobile App (React Native Expo)**: Una aplicación móvil nativa con sensores giroscópicos avanzados de 60 FPS, HUD visual holográfico con cámara integrada, vibraciones mecánicas y amplios temas de personalización.
 
 ---
 
 ## ✨ Características Principales
 
-*   **⚡ Conectividad Instantánea (QR-Code)**: Al iniciar el servidor en tu PC, se genera un código QR en la terminal. Escanéalo y conecta tu celular en menos de 2 segundos sin necesidad de emparejamiento manual por Bluetooth.
+*   **⚡ Conexión Wi-Fi**: Usa el servidor Node para latencia Wi-Fi ultrabaja escaneando el código QR.
+
 *   **🎯 Doble Modo de Seguimiento**:
+
     *   *Modo Giroscopio (Air Mouse)*: Controla el cursor moviendo el celular en el aire (como un puntero láser o control de consola), aplicando filtros de software contra micro-temblores.
+
     *   *Modo Flujo Óptico (Cámara)*: Permite deslizar el teléfono sobre una mesa o alfombrilla de mouse. Utiliza la cámara trasera, reduciendo la resolución de los cuadros en tiempo real en un lienzo de `64x48` para aplicar un algoritmo de coincidencia de bloques (SAD Block Matching) a 60 FPS.
+
 *   **⚙️ Embrague de Movimiento (Clutch)**: Simula el comportamiento ergonómico de levantar un mouse físico. Solo se registra movimiento mientras presionas el pad inferior ("Mantén para mover"), permitiéndote reposicionar tu mano cómodamente.
+
 *   **🥁 Retroalimentación Háptica Dual**: Simulación realista de clics e interruptores mecánicos. Utiliza **vibraciones por hardware nativas** y un **sintetizador Web Audio API** que simula auditiva y físicamente el muelle elástico de un mouse al pulsar los botones o girar la rueda de scroll.
+
 *   **🎨 Personalización Avanzada**:
     *   *Temas Visuales*: **Cyberpunk Neon** (Cyan/Magenta neón puro), **Liquid Glass** (Orejitas de gato y ojitos con rosa/magenta), **Monochrome Tech** (Blanco minimalista) y **Retro Windows 95** (Diseño clásico con botones cuadrados).
+
     *   *Estructura del Mouse*: Silueta curva ergonómica, diseño stealth angular o trackball clásico.
 
 ---
@@ -54,9 +63,8 @@ mouse_command/
 El servidor funciona en macOS, Windows y Linux. Puedes elegir entre dos opciones: **Node.js (recomendado)** o **Python**.
 
 ### Requisitos Previos
-*   Tener el celular y la computadora conectados a la misma red Wi-Fi.
-*   **Opción Node.js**: Node.js 16+ (descargar desde [nodejs.org](https://nodejs.org/))
-*   **Opción Python**: Python 3+ (incluido por defecto en macOS)
+*   **Modo Wi-Fi**: Tener el celular y la computadora conectados a la misma red. Node.js 16+ o Python 3+.
+*   **Modo Bluetooth**: Python 3+ con las librerías instaladas (`pip install bless pyautogui`).
 
 ---
 
@@ -77,9 +85,11 @@ Inicia el servidor:
 npm start
 ```
 
-**Eso es todo.** El servidor generará un código QR en la terminal. Escanéalo con tu celular y conecta en segundos.
+**Eso es todo.** El servidor generará un código QR en la terminal. Escanéalo con tu celular seleccionando el modo **Wi-Fi** y conecta en segundos.
 
 ---
+
+<!-- Bluetooth server removed: BLE option deprecated -->
 
 ### 🐍 Opción B: Servidor Python (Alternativa)
 
@@ -121,40 +131,36 @@ python3 server.py
 
 ---
 
-## 📱 2. Guía de Despliegue en Expo Go (React Native)
+## 📱 2. Guía de Despliegue en Celular (Custom Dev Client)
 
-Si deseas compilar y ejecutar la aplicación nativa en tu celular:
+> **Nota:** Si necesitas características nativas (cámara, sensores o plugins nativos), utiliza un Dev Client personalizado o `expo run:ios` / `expo run:android`.
 
-### Paso 1: Instalar Node.js en tu Mac (Solo la primera vez)
-1. Ve a la página oficial **[nodejs.org](https://nodejs.org/)**.
-2. Descarga la versión **LTS** (recomendada y más estable).
-3. Abre el archivo descargado (`.pkg`) y sigue el instalador de macOS.
-4. Confirma la instalación en tu terminal corriendo `node -v` y `npm -v`.
-
-### Paso 2: Descargar Dependencias (Ignorando Restricciones de Peer Deps)
-Navega a la carpeta de la app móvil desde la raíz del proyecto:
+### Paso 1: Instalar Dependencias
+Navega a la carpeta de la app móvil:
 ```bash
 cd mouse-app
-```
-Instala los paquetes nativos **ignorando conflictos de tipos cruzados entre React 18 y 19**:
-```bash
 npm install --legacy-peer-deps
 ```
 
-### Paso 3: Iniciar el Servidor de Expo
-Inicia el motor de desarrollo limpiando cualquier caché residual previa de compilación:
-```bash
-npx expo start --clear
-```
-Aparecerá un código QR grande en la terminal.
+### Paso 2: Compilar e Instalar en tu Celular (Localmente)
 
-### Paso 4: Abrir la App en tu Celular
-1. Descarga e instala **Expo Go** gratis en tu celular (iOS App Store o Google Play Store).
-2. Asegúrate de que **tu celular y tu Mac estén en la misma red Wi-Fi**.
-3. Abre la app:
-   *   **En Android**: Abre **Expo Go**, toca **"Scan QR Code"** y apunta a la terminal de tu Mac.
-   *   **En iPhone**: Abre la **Cámara nativa del iPhone**, apunta al código QR y toca la notificación amarilla que dice *"Abrir en Expo Go"*.
-4. Espera a que cargue al 100%, ingresa la IP de tu PC que muestra la terminal del servidor (generada por `npm start` o `python3 server.py`), y pulsa **"CONECTAR HUD"**.
+cd mouse-app: npx expo start
+
+1. **Conecta tu celular (iPhone o Android) a tu computadora por cable USB.**
+2. Compila la aplicación nativa ejecutando uno de los siguientes comandos:
+
+**Para iPhone (Requiere Mac con Xcode instalado):**
+```bash
+npx expo run:ios
+```
+
+**Para Android (Requiere Android Studio instalado):**
+```bash
+npx expo run:android
+```
+
+3. El sistema descargará las plantillas nativas y compilará la app (`.apk` o `.ipa`) instalándola directamente en tu celular.
+4. **¡Listo!** Abre la app "Digital Mouse" en tu teléfono. A partir de ahora, cualquier cambio que guardes en el código se reflejará instantáneamente por Wi-Fi, igual que antes.
 
 ---
 
@@ -184,3 +190,27 @@ Aparecerá un código QR grande en la terminal.
     ```bash
     npm install --legacy-peer-deps
     ```
+
+## 📱 4. Guía de Configuración en el Celular (iOS / iPhone 11 Pro) ⚙️
+
+Al desplegar aplicaciones de desarrollo locales directamente en tu iPhone por primera vez, Apple aplica medidas de seguridad avanzadas que requieren configurar dos aspectos fundamentales:
+
+### Paso A: Confiar en el Dispositivo (Desarrollador No Confiable) 🔒
+Cuando instalas la app por primera vez usando una cuenta de desarrollo personal gratuita, iOS te impedirá abrirla y mostrará el aviso *"Desarrollador no confiable"*. Para solucionarlo:
+1. Abre **Ajustes** (Settings) en tu iPhone.
+2. Dirígete a **General**.
+3. Baja y selecciona **Gestión de dispositivos y VPN** (o *Gestión de perfiles y dispositivos*).
+4. Bajo la sección *App de desarrollador*, pulsa sobre tu dirección de correo (Apple ID) asociada a la firma de desarrollo.
+5. Presiona **Confiar en "... tu correo ..."** y confirma pulsando **Confiar** en el cuadro de diálogo.
+
+### Paso B: Activar el Modo Desarrollador (Developer Mode) 🛠️
+Si utilizas iOS 16 o superior en tu iPhone 11 Pro, Apple requiere activar explícitamente el Modo Desarrollador para poder ejecutar aplicaciones compiladas localmente:
+1. Abre **Ajustes** en tu iPhone.
+2. Ve a **Privacidad y seguridad** (Privacy & Security).
+3. Desplázate hacia el final de la pantalla y pulsa en **Modo de desarrollador** (Developer Mode).
+4. Activa el interruptor.
+5. El iPhone se reiniciará automáticamente. Al encenderse, desbloquea la pantalla, pulsa en **Activar** en el mensaje emergente y escribe el código de tu iPhone para confirmar.
+
+---
+
+**Creado por / By:** Juan Sanz

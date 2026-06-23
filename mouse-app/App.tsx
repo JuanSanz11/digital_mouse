@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   StyleSheet, 
   Text, 
@@ -7,15 +7,19 @@ import {
   TouchableOpacity, 
   ActivityIndicator,
   StatusBar,
-  SafeAreaView
+  SafeAreaView,
+  LogBox,
+  Animated,
 } from 'react-native';
 import { Gyroscope } from 'expo-sensors';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 
-import { useMouseSocket } from './hooks/useMouseSocket';
+import { useMouseConnection } from './hooks/useMouseConnection';
 import { VirtualMouse } from './components/VirtualMouse';
 import { Customizer, ThemeType, ShapeType, ClutchType } from './components/Customizer';
+
+LogBox.ignoreAllLogs();
 
 export default function App() {
   // --- Personalization States ---
@@ -29,12 +33,102 @@ export default function App() {
   const [ipInput, setIpInput] = useState('');
   const [isClutchPressed, setIsClutchPressed] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [showKeyboard, setShowKeyboard] = useState(false);
 
-  // --- WebSocket Controller ---
-  const { connect, disconnect, status, ipAddress, sendCommand } = useMouseSocket();
+  // --- Unified Connection Controller ---
+  const { connect, disconnect, status, ipAddress, sendCommand } = useMouseConnection();
 
   // --- Expo Camera Permission ---
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+
+  // --- Psychedelic Background Animation Values ---
+  const anim1X = useRef(new Animated.Value(0)).current;
+  const anim1Y = useRef(new Animated.Value(0)).current;
+  const anim2X = useRef(new Animated.Value(0)).current;
+  const anim2Y = useRef(new Animated.Value(0)).current;
+  const animScale = useRef(new Animated.Value(1)).current;
+
+  // --- Background Psychedelic Animation Loop ---
+  useEffect(() => {
+    const duration = 12000;
+    
+    // Smooth infinite random-walk movement loops
+    const move1 = Animated.loop(
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(anim1X, { toValue: 1, duration: duration, useNativeDriver: true }),
+          Animated.timing(anim1Y, { toValue: 0.5, duration: duration * 0.8, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(anim1X, { toValue: 0.5, duration: duration * 1.2, useNativeDriver: true }),
+          Animated.timing(anim1Y, { toValue: 1, duration: duration, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(anim1X, { toValue: 0, duration: duration * 0.9, useNativeDriver: true }),
+          Animated.timing(anim1Y, { toValue: 0, duration: duration * 1.1, useNativeDriver: true }),
+        ]),
+      ])
+    );
+
+    const move2 = Animated.loop(
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(anim2X, { toValue: 1, duration: duration * 1.1, useNativeDriver: true }),
+          Animated.timing(anim2Y, { toValue: 0.2, duration: duration * 0.9, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(anim2X, { toValue: 0.3, duration: duration * 0.8, useNativeDriver: true }),
+          Animated.timing(anim2Y, { toValue: 0.8, duration: duration * 1.3, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(anim2X, { toValue: 0, duration: duration * 1.2, useNativeDriver: true }),
+          Animated.timing(anim2Y, { toValue: 0, duration: duration * 1.0, useNativeDriver: true }),
+        ]),
+      ])
+    );
+
+    const scaleLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(animScale, { toValue: 1.35, duration: 5000, useNativeDriver: true }),
+        Animated.timing(animScale, { toValue: 0.75, duration: 6000, useNativeDriver: true }),
+        Animated.timing(animScale, { toValue: 1, duration: 5000, useNativeDriver: true }),
+      ])
+    );
+
+    if (status !== 'connected') {
+      move1.start();
+      move2.start();
+      scaleLoop.start();
+    } else {
+      move1.stop();
+      move2.stop();
+      scaleLoop.stop();
+    }
+
+    return () => {
+      move1.stop();
+      move2.stop();
+      scaleLoop.stop();
+    };
+  }, [status]);
+
+  const translateX1 = anim1X.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-60, 160],
+  });
+  const translateY1 = anim1Y.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-80, 220],
+  });
+
+  const translateX2 = anim2X.interpolate({
+    inputRange: [0, 1],
+    outputRange: [180, -80],
+  });
+  const translateY2 = anim2Y.interpolate({
+    inputRange: [0, 1],
+    outputRange: [280, -40],
+  });
 
   // --- Gyroscope Sensors Subscription ---
   useEffect(() => {
@@ -93,8 +187,8 @@ export default function App() {
   }, [clutchMode]);
 
   // Request camera permissions if the user selects camera mode
-  const handleTrackingModeChange = async (mode: 'gyro' | 'camera') => {
-    if (mode === 'camera') {
+  const handleTrackingModeChange = async (targetMode: 'gyro' | 'optical') => {
+    if (targetMode === 'optical') {
       if (!cameraPermission || !cameraPermission.granted) {
         const result = await requestCameraPermission();
         if (!result.granted) {
@@ -103,7 +197,7 @@ export default function App() {
         }
       }
     }
-    setTrackingMode(mode);
+    setTrackingMode(targetMode);
   };
 
   const handleConnect = () => {
@@ -131,6 +225,15 @@ export default function App() {
       text: '#ffffff',
       textMuted: '#ffffff',
     },
+    feminine: {
+      bg: '#fff7f9',
+      primary: '#d84b7d', // Darker pink for much better contrast
+      secondary: '#ffccd8', // Lighter soft pink
+      cardBg: 'rgba(255, 230, 238, 0.35)', // slightly less transparent card bg
+      borderColor: 'rgba(216, 75, 125, 0.35)', // more visible pink border
+      text: '#2d1424', // Dark berry for high text contrast
+      textMuted: '#5a3b4e', // Medium-dark berry
+    },
     mono: {
       bg: '#080808',
       primary: '#ffffff',
@@ -151,7 +254,38 @@ export default function App() {
     }
   };
 
-  const activeColors = themes[theme];
+  const homeColors = {
+    bg: '#05020c',
+    primary: '#ff007f', // neon pink
+    secondary: '#00f6ff', // neon cyan
+    cardBg: 'rgba(15, 8, 28, 0.72)',
+    borderColor: 'rgba(255, 0, 127, 0.35)',
+    text: '#ffffff',
+    textMuted: '#a8a2b5',
+  };
+
+  const isConnected = status === 'connected';
+  const activeColors = isConnected ? themes[theme] : homeColors;
+
+  // Returns '#ffffff' or '#000000' depending on whether the background is dark or light
+  const getContrastText = (hexColor: string): string => {
+    const hex = hexColor.replace('#', '');
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.5 ? '#000000' : '#ffffff';
+  };
+
+  const primaryTextColor = getContrastText(activeColors.primary);
+
+  const getBadgeTextColor = () => {
+    const isLightTheme = theme === 'feminine' || theme === 'retro';
+    if (isLightTheme) {
+      return status === 'connected' ? '#007030' : status === 'connecting' ? '#a66000' : '#cc0033';
+    }
+    return '#ffffff';
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: activeColors.bg }]}>
@@ -167,7 +301,7 @@ export default function App() {
       )}
 
       {/* Cyberpunk 3D Grid Background */}
-      {theme === 'cyberpunk' && (
+      {isConnected && theme === 'cyberpunk' && (
         <View style={[StyleSheet.absoluteFillObject, styles.cyberpunkBg]} pointerEvents="none">
           <View style={styles.gridContainer}>
             {Array.from({ length: 15 }).map((_, row) => (
@@ -178,8 +312,8 @@ export default function App() {
                     style={[
                       styles.gridCell,
                       {
-                        opacity: 0.1 + (row * 0.02),
-                        borderColor: `rgba(0, 255, 255, ${0.15 + row * 0.02})`,
+                         opacity: 0.1 + (row * 0.02),
+                         borderColor: `rgba(0, 255, 255, ${0.15 + row * 0.02})`,
                       },
                     ]}
                   />
@@ -204,6 +338,70 @@ export default function App() {
         </View>
       )}
 
+      {/* Psychedelic Neon Blobs Background for Home Screen */}
+      {!isConnected && (
+        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+          <Animated.View style={[
+            styles.glowBlob,
+            {
+              backgroundColor: '#ff007f', // Fluorescent pink
+              transform: [
+                { translateX: translateX1 },
+                { translateY: translateY1 },
+                { scale: animScale }
+              ],
+              shadowColor: '#ff007f',
+            }
+          ]} />
+          
+          <Animated.View style={[
+            styles.glowBlob,
+            {
+              backgroundColor: '#00f6ff', // Fluorescent cyan
+              transform: [
+                { translateX: translateX2 },
+                { translateY: translateY2 },
+                { scale: animScale }
+              ],
+              shadowColor: '#00f6ff',
+            }
+          ]} />
+
+          <Animated.View style={[
+            styles.glowBlob,
+            {
+              backgroundColor: '#39ff14', // Fluorescent lime
+              transform: [
+                { translateX: anim1Y.interpolate({ inputRange: [0, 1], outputRange: [80, -60] }) },
+                { translateY: anim2X.interpolate({ inputRange: [0, 1], outputRange: [-120, 120] }) },
+                { scale: animScale.interpolate({ inputRange: [0.75, 1.35], outputRange: [1.2, 0.8] }) }
+              ],
+              shadowColor: '#39ff14',
+              width: 160,
+              height: 160,
+              borderRadius: 80,
+              opacity: 0.14,
+            }
+          ]} />
+
+          <Animated.View style={[
+            styles.glowBlob,
+            {
+              backgroundColor: '#9d00ff', // Fluorescent purple
+              transform: [
+                { translateX: anim2Y.interpolate({ inputRange: [0, 1], outputRange: [-100, 140] }) },
+                { translateY: anim1X.interpolate({ inputRange: [0, 1], outputRange: [200, -30] }) },
+              ],
+              shadowColor: '#9d00ff',
+              width: 240,
+              height: 240,
+              borderRadius: 120,
+              opacity: 0.15,
+            }
+          ]} />
+        </View>
+      )}
+
       {/* Grid Pattern and HUD elements */}
       <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
         <View style={[styles.hudOverlay, { borderColor: activeColors.borderColor }]}>
@@ -222,13 +420,32 @@ export default function App() {
         
         {/* Header Dashboard */}
         <View style={styles.header}>
-          <Text style={[styles.logo, { textShadowColor: activeColors.primary }]}>DIGITAL MOUSE</Text>
+          <View style={styles.logoContainer}>
+            <Text style={[
+              styles.logo, 
+              { 
+                color: isConnected && theme === 'feminine' ? activeColors.text : '#ffffff', 
+                textShadowColor: activeColors.primary 
+              }
+            ]}>
+              DIGITAL
+            </Text>
+            <Text style={[
+              styles.logoSub, 
+              { 
+                color: activeColors.primary, 
+                textShadowColor: activeColors.primary 
+              }
+            ]}>
+              MOUSE
+            </Text>
+          </View>
           <View style={[
             styles.badge, 
             status === 'connected' ? styles.badgeConnected : status === 'connecting' ? styles.badgeConnecting : styles.badgeDisconnected
           ]}>
-            <Text style={styles.badgeText}>
-              {status === 'connected' ? 'CONECTADO' : status === 'connecting' ? 'CONECTANDO...' : 'DESCONECTADO'}
+            <Text style={[styles.badgeText, { color: getBadgeTextColor() }]}>
+              {status === 'connected' ? 'CONECTADO' : status === 'connecting' ? 'BUSCANDO...' : 'DESCONECTADO'}
             </Text>
           </View>
         </View>
@@ -237,21 +454,22 @@ export default function App() {
         {status !== 'connected' ? (
           <View style={styles.centerPanel}>
             <View style={[styles.connectCard, { backgroundColor: activeColors.cardBg, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.cardTitle, { color: activeColors.primary }]}>VINCULAR SERVIDOR</Text>
-              <Text style={[styles.cardDesc, { color: activeColors.textMuted }]}>
-                Ingresa la dirección IP que se muestra en la terminal de tu computadora.
-              </Text>
-              
-              <TextInput
-                style={[styles.ipInput, { borderColor: activeColors.borderColor, color: activeColors.text, backgroundColor: 'rgba(0,0,0,0.3)' }]}
-                placeholder="Ej: 192.168.1.15"
-                placeholderTextColor={activeColors.textMuted}
-                value={ipInput}
-                onChangeText={(text) => setIpInput(text.replace(/,/g, '.'))}
-                keyboardType="numbers-and-punctuation"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
+              <>
+                <Text style={[styles.cardTitle, { color: activeColors.primary }]}>VINCULAR POR WI-FI</Text>
+                <Text style={[styles.cardDesc, { color: activeColors.textMuted }]}>
+                  Ingresa la dirección IP mostrada en tu terminal.
+                </Text>
+                <TextInput
+                  style={[styles.ipInput, { borderColor: activeColors.borderColor, color: '#000000', backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}
+                  placeholder="Ej: 192.168.1.15"
+                  placeholderTextColor="#000000"
+                  value={ipInput}
+                  onChangeText={(text) => setIpInput(text.replace(/,/g, '.'))}
+                  keyboardType="numbers-and-punctuation"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </>
 
               <TouchableOpacity 
                 onPress={handleConnect}
@@ -259,9 +477,9 @@ export default function App() {
                 style={[styles.connectBtn, { backgroundColor: activeColors.primary }]}
               >
                 {status === 'connecting' ? (
-                  <ActivityIndicator size="small" color="#000000" />
+                  <ActivityIndicator size="small" color={primaryTextColor} />
                 ) : (
-                  <Text style={styles.connectBtnText}>CONECTAR HUD</Text>
+                  <Text style={[styles.connectBtnText, { color: primaryTextColor }]}>CONECTAR HUD</Text>
                 )}
               </TouchableOpacity>
 
@@ -274,7 +492,7 @@ export default function App() {
           </View>
         ) : (
           /* ACTUAL MOUSE INTERFACE AREA (Visible when successfully connected) */
-          <View style={styles.mainConsole}>
+          <View style={styles.mainConsoleScroll}>
             <VirtualMouse
               theme={theme}
               shape={shape}
@@ -284,6 +502,8 @@ export default function App() {
               isClutchPressed={isClutchPressed}
               setIsClutchPressed={setIsClutchPressed}
               trackingMode={trackingMode}
+              showKeyboard={showKeyboard}
+              setShowKeyboard={setShowKeyboard}
             />
           </View>
         )}
@@ -293,38 +513,30 @@ export default function App() {
           <View style={styles.footer}>
             <View style={styles.row}>
               <TouchableOpacity 
-                onPress={() => setTrackingMode('gyro')}
-                style={[styles.glassBtn, styles.flexBtn, trackingMode === 'gyro' && { borderColor: activeColors.primary, borderWidth: 1 }]}
+                onPress={() => { setTrackingMode('gyro'); setShowKeyboard(false); }}
+                style={[styles.glassBtn, styles.flexBtn, trackingMode === 'gyro' && !showKeyboard && { borderColor: activeColors.primary, borderWidth: 1 }]}
               >
-                <Text style={[styles.btnLabel, { color: trackingMode === 'gyro' ? activeColors.primary : activeColors.textMuted, fontSize: 9 }]}>
+                <Text style={[styles.btnLabel, { color: trackingMode === 'gyro' && !showKeyboard ? activeColors.primary : activeColors.textMuted, fontSize: 8 }]}>
                   🌐 Giro
                 </Text>
               </TouchableOpacity>
               
               <TouchableOpacity 
-                onPress={() => setTrackingMode('trackpad')}
-                style={[styles.glassBtn, styles.flexBtn, trackingMode === 'trackpad' && { borderColor: activeColors.primary, borderWidth: 1 }]}
+                onPress={() => { setTrackingMode('trackpad'); setShowKeyboard(false); }}
+                style={[styles.glassBtn, styles.flexBtn, trackingMode === 'trackpad' && !showKeyboard && { borderColor: activeColors.primary, borderWidth: 1 }]}
               >
-                <Text style={[styles.btnLabel, { color: trackingMode === 'trackpad' ? activeColors.primary : activeColors.textMuted, fontSize: 9 }]}>
+                <Text style={[styles.btnLabel, { color: trackingMode === 'trackpad' && !showKeyboard ? activeColors.primary : activeColors.textMuted, fontSize: 8 }]}>
                   💻 Trackpad
                 </Text>
               </TouchableOpacity>
 
+
               <TouchableOpacity 
-                onPress={async () => {
-                  if (!cameraPermission || !cameraPermission.granted) {
-                    const result = await requestCameraPermission();
-                    if (!result.granted) {
-                      alert('Se requiere acceso a la cámara para el fondo HUD del modo Mesa.');
-                      return;
-                    }
-                  }
-                  setTrackingMode('optical');
-                }}
-                style={[styles.glassBtn, styles.flexBtn, trackingMode === 'optical' && { borderColor: activeColors.primary, borderWidth: 1 }]}
+                onPress={() => setShowKeyboard(!showKeyboard)}
+                style={[styles.glassBtn, styles.flexBtn, showKeyboard && { borderColor: activeColors.secondary, borderWidth: 1 }]}
               >
-                <Text style={[styles.btnLabel, { color: trackingMode === 'optical' ? activeColors.primary : activeColors.textMuted, fontSize: 9 }]}>
-                  📷 Mesa
+                <Text style={[styles.btnLabel, { color: showKeyboard ? activeColors.secondary : activeColors.textMuted, fontSize: 8 }]}>
+                  ⌨️ Teclado
                 </Text>
               </TouchableOpacity>
             </View>
@@ -334,9 +546,16 @@ export default function App() {
                 onPress={() => setSettingsVisible(true)}
                 style={[styles.glassBtn, styles.flexBtn]}
               >
-                <Text style={[styles.btnLabel, { color: '#ffffff' }]}>
+                <Text style={[styles.btnLabel, { color: theme === 'feminine' || theme === 'retro' ? '#000000' : '#ffffff' }]}>
                   ⚙️ Personalizar
                 </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                onPress={disconnect}
+                style={[styles.glassBtn, styles.flexBtn, styles.backBtn]}
+              >
+                <Text style={styles.backBtnText}>← Volver</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -444,12 +663,27 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     zIndex: 10,
   },
+  logoContainer: {
+    alignItems: 'flex-start',
+  },
   logo: {
-    fontSize: 14,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: '900',
     fontFamily: 'System',
+    letterSpacing: 4,
     color: '#ffffff',
-    letterSpacing: 2,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
+  },
+  logoSub: {
+    fontSize: 13,
+    fontWeight: '300',
+    fontFamily: 'System',
+    letterSpacing: 8,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 8,
+    marginTop: -2,
+    textTransform: 'uppercase',
   },
   badge: {
     paddingHorizontal: 10,
@@ -538,12 +772,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  mainConsole: {
+  mainConsoleScroll: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     width: '100%',
-    paddingVertical: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
   },
 
   footer: {
@@ -570,10 +805,57 @@ const styles = StyleSheet.create({
   flexBtn: {
     flex: 1,
   },
+  backBtn: {
+    backgroundColor: 'rgba(220, 50, 50, 0.18)',
+    borderColor: 'rgba(220, 50, 50, 0.55)',
+    borderWidth: 1.5,
+    borderRadius: 14,
+    shadowColor: '#ff3333',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+  },
+  backBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#ff6b6b',
+    letterSpacing: 1.2,
+  },
   btnLabel: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.5,
     textTransform: 'uppercase',
+  },
+  modeToggleContainer: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 20,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+  },
+  modeToggleBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    minWidth: 100,
+    alignItems: 'center',
+  },
+  modeToggleText: {
+    fontWeight: 'bold',
+    fontSize: 12,
+    letterSpacing: 1,
+  },
+  glowBlob: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    opacity: 0.16,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 90,
+    elevation: 20,
   },
 });

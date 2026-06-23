@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
-export type ThemeType = 'cyberpunk' | 'glass' | 'mono' | 'retro';
+export type ThemeType = 'cyberpunk' | 'glass' | 'mono' | 'retro' | 'feminine';
 export type ShapeType = 'curve' | 'angular' | 'trackball';
 export type ClutchType = 'hold' | 'continuous';
 
@@ -44,13 +44,22 @@ export function Customizer({
       textMuted: '#a8b0d8',
     },
     glass: {
-      primary: '#ff69b4',
-      secondary: '#d946ef',
-      bg: '#1a0f1f',
-      card: 'rgba(255, 182, 193, 0.1)',
-      border: 'rgba(255, 105, 180, 0.25)',
+      primary: '#ff82b7',
+      secondary: '#e78bd6',
+      bg: '#241322',
+      card: 'rgba(255, 230, 240, 0.10)',
+      border: 'rgba(231, 139, 214, 0.22)',
       text: '#ffffff',
       textMuted: '#ffffff',
+    },
+    feminine: {
+      primary: '#ff6e9e',
+      secondary: '#ffd6e8',
+      bg: '#fff7f9',
+      card: 'rgba(255,247,250,0.12)',
+      border: 'rgba(255, 110, 158, 0.18)',
+      text: '#6b4960',
+      textMuted: '#9a7a8a',
     },
     mono: {
       primary: '#ffffff',
@@ -132,7 +141,7 @@ export function Customizer({
             <View style={styles.settingGroup}>
               <Text style={[styles.settingLabel, { color: activeColors.textMuted }]}>TEMA ESTÉTICO</Text>
               <View style={[styles.selectorGrid, { flexWrap: 'wrap' }]}>
-                {(['cyberpunk', 'glass', 'mono', 'retro'] as ThemeType[]).map((t) => (
+                {(['cyberpunk', 'feminine', 'mono', 'retro'] as ThemeType[]).map((t) => (
                   <TouchableOpacity
                     key={t}
                     onPress={() => {
@@ -145,8 +154,8 @@ export function Customizer({
                       theme === t && { borderColor: activeColors.primary, borderWidth: 2 }
                     ]}
                   >
-                    <Text style={[styles.selectorText, { color: theme === t ? activeColors.primary : activeColors.text }]}>
-                      {t === 'cyberpunk' ? 'Cyber' : t === 'glass' ? 'Glass' : t === 'mono' ? 'Mono' : 'Retro'}
+                    <Text style={[styles.selectorText, { color: theme === t ? activeColors.primary : activeColors.text }]}> 
+                      {t === 'cyberpunk' ? 'Cyber' : t === 'glass' ? 'Glass' : t === 'feminine' ? 'Moda' : t === 'mono' ? 'Mono' : 'Retro'}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -181,7 +190,7 @@ export function Customizer({
             {/* Clutch Control Mode Selection */}
             <View style={styles.settingGroup}>
               <Text style={[styles.settingLabel, { color: activeColors.textMuted }]}>MODO DE EMBRAGUE (CLUTCH)</Text>
-              <View style={[styles.selectorGrid, { gridTemplateColumns: 'repeat(2, 1fr)' }]}>
+              <View style={[styles.selectorGrid]}>
                 {(['hold', 'continuous'] as ClutchType[]).map((c) => (
                   <TouchableOpacity
                     key={c}

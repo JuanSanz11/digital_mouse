@@ -6,9 +6,9 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#05060f",
-    "icon": "./assets/icon.svg",
+    "icon": "./assets/icon.png",
     "splash": {
-      "image": "./assets/splash-icon.svg",
+      "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#05060f"
     },
@@ -16,20 +16,25 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSCameraUsageDescription": "Esta aplicación requiere acceso a la cámara trasera para detectar el movimiento físico sobre una superficie en el espacio."
-      }
+      },
+      "bundleIdentifier": "com.juandavidsanz.digitalmouse"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptative-icon.svg",
+        "foregroundImage": "./assets/adaptative-icon.png",
         "backgroundColor": "#05060f"
       },
       "permissions": [
         "CAMERA",
+        "VIBRATE",
+        "CAMERA",
         "VIBRATE"
-      ]
+      ],
+      "package": "com.juandavidsanz.digitalmouse"
     },
     "web": {
-      "favicon": "./assets/favicon.svg"
-    }
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": []
   }
 }
